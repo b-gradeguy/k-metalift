@@ -1,21 +1,337 @@
 <!doctype html>
+<html lang="ko">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>밴드 공유 테스트</title>
-<h3>밴드 공유 테스트</h3>
-<input type="file" id="f" accept="image/*" multiple><br><br>
-<textarea id="t" rows="6" style="width:100%">[37번 지게차] 배터리 셀 점검, 3번 셀 교체</textarea><br><br>
-<button id="b" style="font-size:18px;padding:12px">공유하기</button>
-<pre id="log"></pre>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5b800">
+<title>지게차 작업 기록</title>
+<style>
+:root{--bg:#e8e8e4;--panel:#fafaf8;--ink:#1d2227;--sub:#5d666e;--line:#b9bdbf;--yel:#f5b800;--yel-ink:#1d1600;--steel:#2f4553;--steel-ink:#fff;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#161a1d;--panel:#1f2428;--ink:#eceeed;--sub:#9aa4ab;--line:#3a434a;--steel:#3d5565;--bad:#ff8a80}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;padding:0 0 calc(96px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--yel);color:var(--yel-ink);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:repeating-linear-gradient(-45deg,var(--yel) 0 10px,#1d1600 10px 20px)}
+h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+#gear{width:44px;height:44px;border:0;border-radius:6px;background:rgba(0,0,0,.12);color:inherit;font-size:22px}
+main{max-width:640px;margin:0 auto;padding:22px 14px 0}
+section{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:14px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}
+h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--steel);color:var(--steel-ink);font-size:14px}
+.row{display:flex;gap:10px}
+.btn{flex:1;min-height:52px;border:2px solid var(--steel);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;cursor:pointer}
+.btn.pri{background:var(--yel);border-color:var(--yel);color:var(--yel-ink);font-size:18px}
+.btn.wide{width:100%}
+.btn:active{transform:translateY(1px);opacity:.85}
+#thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.th{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:15px}
+.fld{position:relative;margin-bottom:14px}
+.fld>label{display:block;font-weight:700;font-size:14px;color:var(--sub);margin-bottom:4px}
+input,select,textarea{width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+textarea{resize:vertical;min-height:96px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--yel);outline-offset:1px;border-color:var(--steel)}
+.mic{position:absolute;right:0;top:-6px;min-width:44px;height:40px;border:0;background:none;font-size:22px;border-radius:6px}
+.mic.on{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+#pv{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--bg);border-left:6px solid var(--yel);padding:12px;border-radius:0 6px 6px 0;min-height:60px}
+#pv.empty{color:var(--sub)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:2px solid var(--line)}
+.bar .btn:first-child{flex:1}.bar .pri{flex:2}
+.hint{color:var(--sub);font-size:14px;margin:0 0 10px}
+.sfld{border:2px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px}
+.sfld .r1,.sfld .r2{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sfld .r1 .tp{width:110px;flex:none}
+.sfld .op{margin-top:8px}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.ck input{width:22px;min-height:22px;height:22px}
+.sfld .r2{margin-top:8px}
+.ib{width:44px;height:44px;border:2px solid var(--line);border-radius:6px;background:none;color:var(--ink);font-size:16px;margin-left:4px}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#chips button{min-height:40px;padding:0 12px;border:2px solid var(--steel);border-radius:20px;background:none;color:var(--ink);font:inherit;font-size:14px}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9;background:var(--steel);color:#fff;padding:12px 14px;border-radius:6px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">작업 기록</h1><button id="gear" aria-label="설정">⚙</button></header>
+
+<div id="v-main">
+<main>
+  <section>
+    <h2><b>1</b>사진</h2>
+    <div class="row">
+      <label class="btn">📷 촬영<input type="file" id="cam" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">🖼 갤러리<input type="file" id="gal" accept="image/*" multiple hidden></label>
+    </div>
+    <div id="thumbs"></div>
+  </section>
+  <section>
+    <h2><b>2</b>작업 내용</h2>
+    <div class="fld" id="nlw">
+      <label for="nl">한 번에 말하기</label>
+      <textarea id="nl" rows="3" placeholder="예: 37번 지게차 배터리 3번 셀 교체하고 충전기 커넥터 청소함"></textarea>
+      <button class="btn pri wide" id="aibtn" type="button" style="margin-top:8px">AI로 항목 채우기</button>
+    </div>
+    <div id="form"></div>
+  </section>
+  <section>
+    <h2><b>3</b>확인</h2>
+    <pre id="pv"></pre>
+    <div class="row" style="margin-top:12px"><button class="btn" id="reset">새로 작성</button></div>
+  </section>
+</main>
+<div class="bar"><button class="btn" id="copy">글 복사</button><button class="btn pri" id="share">밴드로 공유</button></div>
+</div>
+
+<div id="v-set" hidden>
+<main>
+  <section>
+    <h2>입력 항목</h2>
+    <p class="hint">항목을 추가하거나 이름, 입력 방식, 순서를 바꿀 수 있어요.</p>
+    <div id="sf"></div>
+    <button class="btn wide" id="addf">＋ 항목 추가</button>
+  </section>
+  <section>
+    <h2>밴드 글 양식</h2>
+    <p class="hint">{항목명} 자리에 입력한 내용이 들어가요. 비어 있는 항목의 줄은 글에서 빠져요.</p>
+    <div id="chips"></div>
+    <textarea id="tpl" rows="9"></textarea>
+  </section>
+  <section>
+    <h2>AI 연결</h2>
+    <p class="hint">관리자가 알려준 주소와 접속 암호를 한 번만 입력하세요. 아래 '설정 복사'에도 함께 담겨요.</p>
+    <input id="aiurl" type="url" placeholder="AI 서버 주소 (https://…workers.dev)" autocapitalize="off" autocomplete="off">
+    <input id="aitok" type="password" placeholder="접속 암호" style="margin-top:8px" autocomplete="off">
+  </section>
+  <section>
+    <h2>설정 관리</h2>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="btn" id="exp">설정 복사</button>
+      <button class="btn" id="imp">설정 붙여넣기</button>
+      <button class="btn" id="rst">기본값</button>
+    </div>
+    <p class="hint" style="margin-top:10px">설정은 이 폰에만 저장돼요. 다른 엔지니어 폰에도 같은 양식을 쓰려면 '설정 복사'로 보낸 뒤, 상대 폰에서 '설정 붙여넣기'를 누르세요.</p>
+  </section>
+  <button class="btn pri wide" id="done">완료</button>
+</main>
+</div>
+<div id="toast" role="status"></div>
+
 <script>
-const log = m => document.getElementById('log').textContent += m + '\n';
-log('share 지원: ' + !!navigator.share);
-b.onclick = async () => {
-  const files = [...f.files], text = t.value;
-  const data = { text };
-  if (files.length) data.files = files;
-  log('파일 포함 공유 가능: ' + (navigator.canShare ? navigator.canShare(data) : '확인불가'));
-  try { await navigator.share(data); log('공유 완료'); }
-  catch (e) { log('오류: ' + e.name + ' / ' + e.message); }
+const $=s=>document.querySelector(s);
+const uid=()=>'f'+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const DEF=()=>({fields:[
+ {id:'f1',label:'회사명',type:'text'},
+ {id:'f2',label:'작업시간',type:'period'},
+ {id:'f3',label:'장비번호',type:'text'},
+ {id:'f4',label:'작업유형',type:'select',opts:'정기점검,수리,부품교체,배터리,기타'},
+ {id:'f5',label:'작업내용',type:'textarea'},
+ {id:'f6',label:'전달사항',type:'textarea'}],
+ tpl:'🏢 회사명: {회사명}\n🕒 작업시간: {작업시간}\n🔧 장비번호: {장비번호}\n🛠 작업유형: {작업유형}\n■ 작업내용: {작업내용}\n■ 전달사항: {전달사항}'});
+
+let cfg=load(), keep=loadKeep(), vals={}, photos=[];
+
+function load(){try{const c=JSON.parse(localStorage.getItem('fl_cfg'));if(c&&Array.isArray(c.fields)&&typeof c.tpl==='string'){c.fields.forEach(f=>{if(f.label==='작업시간'&&f.type!=='period')f.type='period'});return c}}catch(e){}return DEF()}
+function save(){try{localStorage.setItem('fl_cfg',JSON.stringify(cfg))}catch(e){}}
+function loadKeep(){try{return JSON.parse(localStorage.getItem('fl_keep'))||{}}catch(e){return {}}}
+function saveKeep(){try{localStorage.setItem('fl_keep',JSON.stringify(keep))}catch(e){}}
+function defVal(fd){return fd.type==='period'?{d:today(),s:'',e:''}:fd.keep?(keep[fd.id]||''):fd.type==='date'?today():''}
+const TIMES=[];for(let h=0;h<24;h++)for(let m=0;m<60;m+=10)TIMES.push(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'));
+function fmtDate(d){const t=new Date(d+'T00:00');return isNaN(t)?d:d+'('+'일월화수목금토'[t.getDay()]+')'}
+function snap(t){const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());if(!m)return '';let h=+m[1],n=Math.round(+m[2]/10)*10;if(n===60){h++;n=0}if(h>23)return h===24&&n===0?'23:50':'';return String(h).padStart(2,'0')+':'+String(n).padStart(2,'0')}
+function valStr(fd){const v=vals[fd.id];if(fd.type==='period'){if(!v||!v.d)return '';return fmtDate(v.d)+(v.s?' '+v.s+(v.e?' ~ '+v.e:''):'')}return (v||'').trim()}
+function syncVals(){cfg.fields.forEach(fd=>{if(!(fd.id in vals))vals[fd.id]=defVal(fd)})}
+function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)}
+
+/* ---------- 입력 화면 ---------- */
+function renderForm(){
+  const f=$('#form');f.innerHTML='';
+  cfg.fields.forEach(fd=>{
+    const w=document.createElement('div');w.className='fld';
+    const l=document.createElement('label');l.textContent=fd.label;w.append(l);
+    if(fd.type==='period'){
+      const v=(vals[fd.id]&&typeof vals[fd.id]==='object')?vals[fd.id]:(vals[fd.id]=defVal(fd));
+      const dt=document.createElement('input');dt.type='date';dt.value=v.d||'';
+      const row=document.createElement('div');row.className='row';row.style.marginTop='8px';
+      const mk=(ph,k)=>{const s=document.createElement('select');s.setAttribute('aria-label',ph+' 시간');s.add(new Option(ph+' 시간',''));TIMES.forEach(t=>s.add(new Option(t,t)));s.value=v[k]||'';return s};
+      const ss=mk('시작','s'),ee=mk('종료','e');
+      const upd=()=>{v.d=dt.value;v.s=ss.value;v.e=ee.value;
+        if(v.s&&v.e&&v.e<=v.s){toast('종료 시간은 시작 시간보다 늦어야 해요');v.e='';ee.value=''}
+        preview()};
+      dt.oninput=dt.onchange=ss.onchange=ee.onchange=upd;
+      row.append(ss,ee);w.append(dt,row);f.append(w);return;
+    }
+    let el;
+    if(fd.type==='select'){
+      el=document.createElement('select');el.add(new Option('선택',''));
+      (fd.opts||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(o=>el.add(new Option(o,o)));
+    }else if(fd.type==='textarea'){el=document.createElement('textarea');el.rows=3}
+    else{el=document.createElement('input');el.type=fd.type==='date'?'date':fd.type==='number'?'number':'text';if(fd.type==='number')el.inputMode='decimal'}
+    el.value=vals[fd.id]||'';
+    el.oninput=el.onchange=()=>{vals[fd.id]=el.value;if(fd.keep){keep[fd.id]=el.value;saveKeep()}preview()};
+    w.append(el);
+    f.append(w);
+  });
+}
+const SILENCE_MS=10000; // 이 시간 동안 말이 없으면 자동 종료
+let dict=null;
+function stopDictate(){if(!dict)return;dict.on=false;clearTimeout(dict.t);try{dict.r.stop()}catch(e){}}
+function dictate(el,btn){
+  if(dict){stopDictate();return}              // 녹음 중에 다시 누르면 종료
+  const base=el.value?el.value.replace(/\s+$/,'')+' ':'';
+  const d=dict={on:true,fin:'',t:null,r:null};
+  const arm=()=>{clearTimeout(d.t);d.t=setTimeout(stopDictate,SILENCE_MS)};
+  const paint=interim=>{el.value=base+d.fin+interim;el.dispatchEvent(new Event('input'))};
+  const end=()=>{clearTimeout(d.t);btn.classList.remove('on');btn.textContent='🎤';el.value=el.value.trim();el.dispatchEvent(new Event('input'));if(dict===d)dict=null};
+  const start=()=>{
+    const r=new SR();d.r=r;r.lang='ko-KR';r.continuous=true;r.interimResults=true;
+    r.onresult=e=>{let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)d.fin+=t+' ';else interim+=t}
+      paint(interim);arm()};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){d.on=false;toast('마이크 권한을 허용해 주세요',3500)}};
+    r.onend=()=>{if(d.on){try{start()}catch(x){d.on=false;end()}}else end()}; // 브라우저가 스스로 끊으면 자동으로 이어서 듣기
+    r.start();
+  };
+  btn.classList.add('on');btn.textContent='■';arm();
+  toast('말씀하세요. 끝나면 ■ 를 누르세요 (10초간 말이 없으면 자동 종료)',4000);
+  try{start()}catch(e){d.on=false;end();toast('음성 인식을 시작하지 못했어요. 키보드의 마이크를 써 주세요',3500)}
+}
+function build(){
+  const map={};cfg.fields.forEach(fd=>map[fd.label]=valStr(fd));
+  return cfg.tpl.split('\n').map(line=>{
+    const ph=[...line.matchAll(/\{([^{}]+)\}/g)];
+    if(ph.length&&ph.every(m=>!map[m[1]]))return null;
+    return line.replace(/\{([^{}]+)\}/g,(a,k)=>k in map?map[k]:'').replace(/[ \t]+$/,'');
+  }).filter(l=>l!==null).join('\n').trim();
+}
+function preview(){const t=build(),p=$('#pv');p.textContent=t||'항목을 입력하면 밴드에 올릴 글이 여기에 만들어져요.';p.classList.toggle('empty',!t)}
+
+/* ---------- 사진 ---------- */
+function renderThumbs(){
+  const t=$('#thumbs');t.innerHTML='';
+  photos.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='th';
+    const im=new Image();im.alt='작업 사진 '+(i+1);im.src=URL.createObjectURL(f);
+    const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','사진 삭제');
+    x.onclick=()=>{photos.splice(i,1);renderThumbs()};
+    d.append(im,x);t.append(d);
+  });
+}
+function addPhotos(e){[...e.target.files].forEach(f=>photos.push(f));e.target.value='';renderThumbs()}
+$('#cam').onchange=addPhotos;$('#gal').onchange=addPhotos;
+
+/* ---------- 공유/복사 ---------- */
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+$('#copy').onclick=async()=>{const t=build();if(!t)return toast('복사할 내용이 없어요');toast(await copyText(t)?'글을 복사했어요. 밴드에 붙여넣기 하세요':'복사에 실패했어요')};
+$('#share').onclick=async()=>{
+  const text=build();
+  if(!text&&!photos.length)return toast('내용이나 사진을 먼저 넣어 주세요');
+  if(!navigator.share){await copyText(text);return toast('이 브라우저는 공유를 지원하지 않아요. 글을 복사했으니 밴드에 붙여넣기 하세요',4000)}
+  await copyText(text);
+  const data={text};
+  if(photos.length){
+    if(navigator.canShare&&navigator.canShare({files:photos}))data.files=photos;
+    else toast('이 폰은 사진 공유를 지원하지 않아 글만 공유해요',3500);
+  }
+  try{await navigator.share(data);toast('글이 비어 있으면 붙여넣기 하세요. 글은 이미 복사돼 있어요',4000)}
+  catch(e){if(e.name!=='AbortError')toast('공유 오류: '+e.name)}
 };
+$('#reset').onclick=()=>{if(!confirm('작성 중인 내용을 지우고 새로 시작할까요?'))return;vals={};photos=[];syncVals();renderThumbs();renderForm();preview();scrollTo(0,0)};
+
+/* ---------- 설정 화면 ---------- */
+function show(settings){$('#v-main').hidden=settings;$('#v-set').hidden=!settings;$('#gear').hidden=settings;$('#ttl').textContent=settings?'설정':'작업 기록';scrollTo(0,0)}
+$('#gear').onclick=()=>{renderSet();show(true)};
+$('#done').onclick=()=>{syncVals();renderForm();preview();show(false)};
+
+function renderSet(){
+  const s=$('#sf');s.innerHTML='';
+  cfg.fields.forEach((fd,i)=>{
+    const c=document.createElement('div');c.className='sfld';
+    c.innerHTML=`<div class="r1"><input class="lb" value="${esc(fd.label)}" aria-label="항목 이름"><select class="tp" aria-label="입력 방식"><option value="text">한 줄</option><option value="textarea">여러 줄</option><option value="select">선택</option><option value="date">날짜</option><option value="number">숫자</option><option value="period">날짜+시간</option></select></div>
+    <input class="op" placeholder="선택지를 쉼표로 구분 (예: 수리,점검,교체)" value="${esc(fd.opts||'')}" ${fd.type==='select'?'':'hidden'}>
+    <div class="r2"><label class="ck"><input type="checkbox" class="kp" ${fd.keep?'checked':''}>입력값 기억</label><span><button class="ib up" aria-label="위로">↑</button><button class="ib dn" aria-label="아래로">↓</button><button class="ib del" aria-label="삭제">✕</button></span></div>`;
+    c.querySelector('.tp').value=fd.type;
+    c.querySelector('.lb').onchange=e=>{
+      let v=e.target.value.replace(/[{}]/g,'').trim();
+      if(!v||cfg.fields.some(x=>x!==fd&&x.label===v)){toast('항목 이름은 비워 두거나 겹치게 할 수 없어요');e.target.value=fd.label;return}
+      cfg.tpl=cfg.tpl.split('{'+fd.label+'}').join('{'+v+'}');fd.label=v;save();$('#tpl').value=cfg.tpl;renderChips();
+    };
+    c.querySelector('.tp').onchange=e=>{fd.type=e.target.value;save();renderSet()};
+    c.querySelector('.op').onchange=e=>{fd.opts=e.target.value;save()};
+    c.querySelector('.kp').onchange=e=>{fd.keep=e.target.checked;save()};
+    c.querySelector('.up').onclick=()=>move(i,-1);
+    c.querySelector('.dn').onclick=()=>move(i,1);
+    c.querySelector('.del').onclick=()=>{if(!confirm(`'${fd.label}' 항목을 삭제할까요?`))return;cfg.fields.splice(i,1);delete vals[fd.id];save();renderSet()};
+    s.append(c);
+  });
+  $('#tpl').value=cfg.tpl;renderChips();
+}
+function move(i,d){const j=i+d;if(j<0||j>=cfg.fields.length)return;[cfg.fields[i],cfg.fields[j]]=[cfg.fields[j],cfg.fields[i]];save();renderSet()}
+function renderChips(){
+  const c=$('#chips');c.innerHTML='';
+  cfg.fields.forEach(fd=>{const b=document.createElement('button');b.type='button';b.textContent='{'+fd.label+'}';
+    b.onclick=()=>{const t=$('#tpl'),a=t.selectionStart??t.value.length,z=t.selectionEnd??a,ins='{'+fd.label+'}';
+      t.value=t.value.slice(0,a)+ins+t.value.slice(z);t.selectionStart=t.selectionEnd=a+ins.length;cfg.tpl=t.value;save();t.focus()};
+    c.append(b)});
+}
+$('#tpl').oninput=e=>{cfg.tpl=e.target.value;save()};
+$('#addf').onclick=()=>{
+  let n=1;while(cfg.fields.some(x=>x.label==='새 항목'+n))n++;
+  cfg.fields.push({id:uid(),label:'새 항목'+n,type:'text'});save();renderSet();
+  const last=[...document.querySelectorAll('.sfld .lb')].pop();if(last){last.scrollIntoView({block:'center'});last.select()}
+};
+$('#exp').onclick=async()=>toast(await copyText(JSON.stringify(cfg))?'설정을 복사했어요. 메신저로 붙여넣어 보내세요':'복사에 실패했어요');
+$('#imp').onclick=()=>{
+  const v=prompt('복사한 설정을 붙여넣으세요');if(!v)return;
+  try{const c=JSON.parse(v);if(!Array.isArray(c.fields)||typeof c.tpl!=='string'||!c.fields.every(f=>f.id&&f.label&&f.type))throw 0;
+    cfg=c;save();vals={};syncVals();renderSet();toast('설정을 불러왔어요')}
+  catch(e){toast('설정 형식이 올바르지 않아요')}
+};
+$('#rst').onclick=()=>{if(!confirm('항목과 글 양식을 기본값으로 되돌릴까요?'))return;cfg=DEF();save();vals={};syncVals();renderSet()};
+
+/* ---------- AI 연결 ---------- */
+let ai=(()=>{try{return JSON.parse(localStorage.getItem('fl_ai'))||{url:'',tok:''}}catch(e){return {url:'',tok:''}}})();
+function saveAI(){try{localStorage.setItem('fl_ai',JSON.stringify(ai))}catch(e){}}
+$('#aiurl').value=ai.url;$('#aitok').value=ai.tok;
+$('#aiurl').oninput=e=>{ai.url=e.target.value.trim();saveAI()};
+$('#aitok').oninput=e=>{ai.tok=e.target.value.trim();saveAI()};
+
+if(SR){const m=document.createElement('button');m.type='button';m.className='mic';m.textContent='🎤';m.setAttribute('aria-label','음성 입력');m.onclick=()=>dictate($('#nl'),m);$('#nlw').append(m)}
+
+$('#aibtn').onclick=async()=>{
+  const text=$('#nl').value.trim();
+  if(!text)return toast('작업한 내용을 말하거나 적어 주세요');
+  if(!ai.url||!ai.tok)return toast('설정(⚙)에서 AI 연결을 먼저 해 주세요',3500);
+  const b=$('#aibtn');b.disabled=true;b.textContent='정리 중…';
+  try{
+    const r=await fetch(ai.url,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':ai.tok},
+      body:JSON.stringify({text,today:today(),fields:cfg.fields.map(f=>({label:f.label,type:f.type,opts:f.opts||''}))})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||('오류 '+r.status));
+    cfg.fields.forEach(fd=>{const v=j.values&&j.values[fd.label];
+      if(fd.type==='period'){
+        if(v&&typeof v==='object'){const cur=(vals[fd.id]&&typeof vals[fd.id]==='object')?vals[fd.id]:(vals[fd.id]=defVal(fd));
+          if(/^\d{4}-\d{2}-\d{2}$/.test(v.date||''))cur.d=v.date;
+          const s=snap(v.start),e=snap(v.end);if(s)cur.s=s;if(e&&(!(s||cur.s)||e>(s||cur.s)))cur.e=e}
+        return}
+      if(v){vals[fd.id]=String(v);if(fd.keep){keep[fd.id]=String(v);saveKeep()}}});
+    renderForm();preview();
+    const empty=cfg.fields.filter(fd=>fd.type==='period'?!(vals[fd.id]&&vals[fd.id].s&&vals[fd.id].e):!valStr(fd)).map(fd=>fd.label);
+    toast(empty.length?'채웠어요. 비어 있는 항목: '+empty.join(', '):'모두 채웠어요. 미리보기를 확인하세요',4500);
+  }catch(e){toast('정리하지 못했어요: '+e.message,4500)}
+  b.disabled=false;b.textContent='AI로 항목 채우기';
+};
+
+/* ---------- 시작 ---------- */
+syncVals();renderForm();preview();
 </script>
+</body>
+</html>
