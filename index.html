@@ -60,6 +60,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 #chips button{min-height:40px;padding:0 12px;border:2px solid var(--steel);border-radius:20px;background:none;color:var(--ink);font:inherit;font-size:14px}
 #toast{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9;background:var(--toast);color:#fff;border-left:6px solid var(--yel);padding:12px 14px;border-radius:6px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+#sheet .sp{width:100%;max-width:640px;margin:0 auto;background:var(--panel);border-top:4px solid var(--yel);border-radius:12px 12px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#sheet .btn{flex:none;width:100%}
+#sheet .cx{border-color:var(--line);color:var(--sub);font-weight:600}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
 </style>
@@ -72,7 +76,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   <section>
     <h2><b>1</b>작업 사진</h2>
     <div class="row">
-      <label class="btn">📷 촬영<input type="file" id="cam" accept="image/*,video/*" capture="environment" hidden></label>
+      <button class="btn" id="camb" type="button">📷 촬영</button>
+      <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="vid" accept="video/*" capture="environment" hidden>
       <label class="btn">🖼 갤러리<input type="file" id="gal" accept="image/*,video/*" multiple hidden></label>
     </div>
     <div id="thumbs"></div>
@@ -126,6 +132,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   </section>
   <button class="btn pri wide" id="done">완료</button>
 </main>
+</div>
+<div id="sheet" hidden>
+  <div class="sp">
+    <button class="btn" id="sp" type="button">📷 사진 촬영</button>
+    <button class="btn" id="sv" type="button">🎥 동영상 촬영</button>
+    <button class="btn cx" id="sc" type="button">취소</button>
+  </div>
 </div>
 <div id="toast" role="status"></div>
 
@@ -238,7 +251,13 @@ function renderThumbs(){
   });
 }
 function addPhotos(e){[...e.target.files].forEach(f=>photos.push(f));e.target.value='';renderThumbs()}
-$('#cam').onchange=addPhotos;$('#gal').onchange=addPhotos;
+$('#cam').onchange=addPhotos;$('#vid').onchange=addPhotos;$('#gal').onchange=addPhotos;
+const sh=$('#sheet');
+$('#camb').onclick=()=>{sh.hidden=false};
+sh.onclick=e=>{if(e.target===sh)sh.hidden=true};
+$('#sc').onclick=()=>{sh.hidden=true};
+$('#sp').onclick=()=>{sh.hidden=true;$('#cam').click()};
+$('#sv').onclick=()=>{sh.hidden=true;$('#vid').click()};
 
 /* ---------- 공유/복사 ---------- */
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
